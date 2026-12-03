@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.2] - 2026-12-03
+
+### Added
+- `objectstore_head_object` and `objectstore_list_objects` report `last_accessed`: the access time on the local store, else a typed `unsupported` result (`STORAGE_UNSUPPORTED`) for stores that keep none.
+
 ## [2.6.1] - 2026-12-03
 
 ### Changed

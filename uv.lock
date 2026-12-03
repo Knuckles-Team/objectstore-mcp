@@ -1190,7 +1190,7 @@ wheels = [
 
 [[package]]
 name = "objectstore-mcp"
-version = "2.6.1"
+version = "2.6.2"
 source = { editable = "." }
 dependencies = [
     { name = "python-dotenv" },
