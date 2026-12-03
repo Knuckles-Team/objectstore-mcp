@@ -9,6 +9,7 @@ import json
 
 import pytest
 from tests.conftest import ToolFailure
+from tests.conftest import approved_call as approved
 from tests.conftest import call_tool as call
 from fastmcp import Client
 
@@ -79,7 +80,7 @@ async def test_bucket_and_object_crud(mcp):
         dst_bucket="alpha",
         dst_key="docs/b.txt",
     )
-    moved = await call(
+    moved = await approved(
         mcp,
         "objectstore_move_object",
         src_bucket="alpha",
@@ -91,7 +92,7 @@ async def test_bucket_and_object_crud(mcp):
     assert moved["dest"]["key"] == "docs/c.txt"
     page = await call(mcp, "objectstore_list_objects", bucket="alpha", prefix="docs/")
     assert [o["key"] for o in page["objects"]] == ["docs/a.txt", "docs/c.txt"]
-    await call(
+    await approved(
         mcp, "objectstore_delete_object", bucket="alpha", key="docs/c.txt", confirm=True
     )
 
@@ -232,7 +233,7 @@ async def test_s3_lifecycle_versioning_and_tags(mcp, monkeypatch):
     assert s3_rules[1]["NoncurrentVersionExpiration"] == {"NoncurrentDays": 30}
     got = await call(mcp, "objectstore_get_bucket_lifecycle", bucket="m")
     assert [r["id"] for r in got["rules"]] == ["scratch", "old"]
-    await call(mcp, "objectstore_delete_bucket_lifecycle", bucket="m", confirm=True)
+    await approved(mcp, "objectstore_delete_bucket_lifecycle", bucket="m", confirm=True)
     assert fake.lifecycle is None
     with pytest.raises(ToolFailure, match="sets no action"):
         await call(
@@ -247,7 +248,7 @@ async def test_s3_lifecycle_versioning_and_tags(mcp, monkeypatch):
     assert (await call(mcp, "objectstore_get_object_tags", bucket="m", key="k"))[
         "tags"
     ] == {"a": "1"}
-    await call(mcp, "objectstore_delete_object_tags", bucket="m", key="k", confirm=True)
+    await approved(mcp, "objectstore_delete_object_tags", bucket="m", key="k", confirm=True)
     assert fake.tags == []
 
 

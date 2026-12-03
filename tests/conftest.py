@@ -41,13 +41,22 @@ def local_store_env(tmp_path, monkeypatch):
     return root
 
 
+#: One open in-memory session per served surface: the SDK's call ledger keys on
+#: the JSON-RPC request id, which restarts at zero in every new session, so a
+#: test's calls share one session the way a real caller's do.
+_SESSIONS: dict[int, object] = {}
+
+
 @pytest.fixture
-def mcp(local_store_env):
+async def mcp(local_store_env):
     """The served tool surface: SDK per-operation tools plus the typed tools."""
     from scion_sdk.connector import build_server
 
     _args, server = build_server("objectstore_mcp", command_args=[])
-    return server
+    yield server
+    session = _SESSIONS.pop(id(server), None)
+    if session is not None:
+        await session.__aexit__(None, None, None)
 
 
 def tool_payload(result):
@@ -69,10 +78,28 @@ def tool_payload(result):
 
 async def call_tool(server, tool, **arguments):
     """Call one tool over the in-memory client and return its payload."""
+    return await _call(server, tool, arguments, None)
+
+
+async def approved_call(server, tool, **arguments):
+    """Call one tool carrying the caller's approval reference.
+
+    The SDK refuses a destructive tool (``approval_required``) unless the
+    request carries the approval the caller obtained from the owner.
+    """
+    from scion_sdk.mcp.call_context import APPROVAL_META_KEY
+
+    return await _call(server, tool, arguments, {APPROVAL_META_KEY: "approval:1"})
+
+
+async def _call(server, tool, arguments, meta):
     from fastmcp import Client
 
-    async with Client(server) as client:
-        return tool_payload(await client.call_tool(tool, arguments))
+    client = _SESSIONS.get(id(server))
+    if client is None:
+        client = await Client(server).__aenter__()
+        _SESSIONS[id(server)] = client
+    return tool_payload(await client.call_tool(tool, arguments, meta=meta))
 
 
 def _tool_failures():

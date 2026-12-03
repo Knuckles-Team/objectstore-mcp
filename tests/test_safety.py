@@ -6,6 +6,7 @@ including the per-operation tools the SDK generates from the backend protocol.
 
 import pytest
 from tests.conftest import ToolFailure
+from tests.conftest import approved_call as approved
 from tests.conftest import call_tool as call
 
 
@@ -51,7 +52,7 @@ async def test_delete_rejects_wildcards(mcp):
     await seed(mcp)
     for key in ("tmp/*", "tmp/?"):
         with pytest.raises(ToolFailure, match="wildcard"):
-            await call(
+            await approved(
                 mcp, "objectstore_delete_object", bucket="data", key=key, confirm=True
             )
 
@@ -60,27 +61,21 @@ async def test_delete_rejects_wildcards(mcp):
 async def test_unconfirmed_destructive_calls_are_refused(mcp):
     await seed(mcp)
     refused = [
-        await call(
-            mcp,
-            "objectstore_delete_objects_by_prefix",
-            bucket="data",
-            prefix="tmp/",
-            dry_run=False,
-        ),
-        await call(
-            mcp,
+        ("objectstore_delete_objects_by_prefix", {"prefix": "tmp/", "dry_run": False}),
+        (
             "objectstore_move_object",
-            src_bucket="data",
-            src_key="tmp/a",
-            dst_bucket="data",
-            dst_key="z",
+            {"src_bucket": "data", "src_key": "tmp/a", "dst_bucket": "data", "dst_key": "z"},
         ),
-        await call(mcp, "objectstore_delete_object_tags", bucket="data", key="tmp/a"),
-        await call(mcp, "objectstore_delete_bucket_lifecycle", bucket="data"),
-        await call(mcp, "objectstore_delete_object", bucket="data", key="tmp/a"),
-        await call(mcp, "objectstore_delete_bucket", bucket="data"),
+        ("objectstore_delete_object_tags", {"key": "tmp/a"}),
+        ("objectstore_delete_bucket_lifecycle", {}),
+        ("objectstore_delete_object", {"key": "tmp/a"}),
+        ("objectstore_delete_bucket", {}),
     ]
-    assert all(r.get("cancelled") is True for r in refused)
+    for tool, arguments in refused:
+        if tool != "objectstore_move_object":
+            arguments = {"bucket": "data", **arguments}
+        with pytest.raises(ToolFailure, match="approval_required"):
+            await call(mcp, tool, **arguments)
     page = await call(mcp, "objectstore_list_objects", bucket="data")
     assert len(page["objects"]) == 3
 
@@ -89,7 +84,7 @@ async def test_unconfirmed_destructive_calls_are_refused(mcp):
 async def test_operator_setting_allows_unattended_destructive_calls(mcp, monkeypatch):
     await seed(mcp)
     monkeypatch.setenv("SCION_ALLOW_DESTRUCTIVE", "true")
-    result = await call(
+    result = await approved(
         mcp,
         "objectstore_move_object",
         src_bucket="data",
@@ -103,7 +98,7 @@ async def test_operator_setting_allows_unattended_destructive_calls(mcp, monkeyp
 @pytest.mark.spec("CONN-OBJECTSTORE-MCP-R006")
 async def test_delete_by_prefix_dry_run_by_default(mcp):
     await seed(mcp)
-    preview = await call(
+    preview = await approved(
         mcp, "objectstore_delete_objects_by_prefix", bucket="data", prefix="tmp/"
     )
     assert (preview["dry_run"], preview["matched"], preview["deleted"]) == (True, 2, 0)
@@ -114,7 +109,7 @@ async def test_delete_by_prefix_dry_run_by_default(mcp):
 @pytest.mark.spec("CONN-OBJECTSTORE-MCP-R006")
 async def test_delete_by_prefix_executes_with_dry_run_false(mcp):
     await seed(mcp)
-    result = await call(
+    result = await approved(
         mcp,
         "objectstore_delete_objects_by_prefix",
         bucket="data",
@@ -131,7 +126,7 @@ async def test_delete_by_prefix_executes_with_dry_run_false(mcp):
 async def test_delete_by_prefix_requires_prefix(mcp):
     await seed(mcp)
     with pytest.raises(ToolFailure, match="prefix"):
-        await call(
+        await approved(
             mcp, "objectstore_delete_objects_by_prefix", bucket="data", prefix=""
         )
 
@@ -140,7 +135,7 @@ async def test_delete_by_prefix_requires_prefix(mcp):
 async def test_delete_by_prefix_capped(mcp, monkeypatch):
     monkeypatch.setenv("OBJECTSTORE_MAX_BATCH_KEYS", "1")
     await seed(mcp)
-    result = await call(
+    result = await approved(
         mcp,
         "objectstore_delete_objects_by_prefix",
         bucket="data",
@@ -154,9 +149,9 @@ async def test_delete_by_prefix_capped(mcp, monkeypatch):
 async def test_bucket_delete_confirmed_and_empty_only(mcp):
     await seed(mcp)
     with pytest.raises(ToolFailure):
-        await call(mcp, "objectstore_delete_bucket", bucket="data", confirm=True)
+        await approved(mcp, "objectstore_delete_bucket", bucket="data", confirm=True)
     await call(mcp, "objectstore_create_bucket", bucket="empty")
-    await call(mcp, "objectstore_delete_bucket", bucket="empty", confirm=True)
+    await approved(mcp, "objectstore_delete_bucket", bucket="empty", confirm=True)
     assert not await call(mcp, "objectstore_bucket_exists", bucket="empty")
 
 

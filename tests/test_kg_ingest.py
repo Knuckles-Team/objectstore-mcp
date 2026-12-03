@@ -14,14 +14,22 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from scion_sdk.ingest import IngestError, KnowledgeIngest
+from scion_sdk.ingest import AcceptedContract, IngestError, KnowledgeIngest
 
-from objectstore_mcp.kg_ingest import ingest_buckets, ingest_entities, ingest_objects
+from objectstore_mcp.kg_ingest import (
+    CONTRACT,
+    ingest_buckets,
+    ingest_entities,
+    ingest_objects,
+)
 
 
 class _FakeTransport:
     def __init__(self) -> None:
         self.requests: list[Any] = []
+
+    async def accepted_contract(self, _connector: str) -> AcceptedContract:
+        return AcceptedContract(CONTRACT.digest)
 
     async def source_status(self, connector: str, stream: str) -> Any:
         return SimpleNamespace(
@@ -61,7 +69,7 @@ async def test_ingest_entities_writes_nodes_and_edges(ingest):
     request = transport.requests[0]
     assert {r.record_id for r in request.records} == {"a", "s"}
     bucket_record = next(r for r in request.records if r.record_id == "a")
-    assert bucket_record.mapping_reference.endswith("mappings/Bucket")
+    assert bucket_record.mapping_reference == "contract:objectstore-mcp#Bucket"
     assert bucket_record.payload["name"] == "b"
     rel = request.relationships[0]
     assert rel.source.record_id == "a"
@@ -87,10 +95,10 @@ async def test_ingest_buckets_maps_bucket_and_store(ingest):
     request = transport.requests[0]
     records = {r.record_id: r for r in request.records}
     store_record = records["objectstore:store:minio"]
-    assert store_record.mapping_reference.endswith("mappings/ObjectStore")
+    assert store_record.mapping_reference == "contract:objectstore-mcp#ObjectStore"
     assert store_record.payload["backendType"] == "s3"
     bucket_record = records["objectstore:bucket:minio/media-prod"]
-    assert bucket_record.mapping_reference.endswith("mappings/Bucket")
+    assert bucket_record.mapping_reference == "contract:objectstore-mcp#Bucket"
     assert bucket_record.payload["location"] == "us"
     assert bucket_record.payload["externalToolId"] == "minio/media-prod"
     assert (
@@ -123,14 +131,12 @@ async def test_ingest_objects_maps_object_and_bucket(ingest):
     request = transport.requests[0]
     records = {r.record_id: r for r in request.records}
     obj = records["objectstore:object:local/scratch/logs/app.log"]
-    assert obj.mapping_reference.endswith("mappings/Object")
+    assert obj.mapping_reference == "contract:objectstore-mcp#Object"
     assert obj.payload["objectKey"] == "logs/app.log"
     assert obj.payload["byteSize"] == 1234
     assert obj.payload["contentType"] == "text/plain"
     assert obj.payload["storageClass"] == "STANDARD"
-    assert records["objectstore:bucket:local/scratch"].mapping_reference.endswith(
-        "mappings/Bucket"
-    )
+    assert records["objectstore:bucket:local/scratch"].mapping_reference == "contract:objectstore-mcp#Bucket"
     assert len(request.relationships) == 1
     rel = request.relationships[0]
     assert rel.source.record_id == "objectstore:object:local/scratch/logs/app.log"
