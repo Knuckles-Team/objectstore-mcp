@@ -21,6 +21,7 @@ Owned: `objectstore_mcp/auth.py`, `objectstore_mcp/config.py`, `objectstore_mcp/
 ## Delivery mapping
 
 Component: objectstore-mcp connector
+Part: conn.data.objectstore-mcp — objectstore-mcp
 
 Code: ../../objectstore_mcp/auth.py ../../objectstore_mcp/config.py ../../objectstore_mcp/guard.py ../../objectstore_mcp/mcp/mcp_objectstore.py
 
