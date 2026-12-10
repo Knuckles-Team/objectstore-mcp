@@ -9,6 +9,7 @@ The `objectstore-mcp` server serves its packaged skills, prompts and ontology to
 ## Delivery mapping
 
 Component: objectstore-mcp connector
+Part: conn.data.objectstore-mcp — objectstore-mcp
 
 Code: ../../objectstore_mcp/__init__.py
 

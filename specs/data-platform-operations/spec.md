@@ -21,6 +21,7 @@ Owned: the one operation named in the row, touching `objectstore_mcp/mcp/mcp_obj
 ## Delivery mapping
 
 Component: objectstore-mcp connector
+Part: conn.data.objectstore-mcp — objectstore-mcp
 
 Code: ../../objectstore_mcp/__init__.py
 
