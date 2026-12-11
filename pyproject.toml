@@ -22,7 +22,9 @@ s3 = [ "scion-sdk[storage-s3]>=0.14.1,<0.15",]
 gcs = [ "scion-sdk[storage-gcs]>=0.14.1,<0.15",]
 azure = [ "scion-sdk[storage-azure]>=0.14.1,<0.15",]
 all = [ "objectstore-mcp[s3,gcs,azure]",]
-test = [ "pytest-xdist>=3.8.0", "pytest>=9.2.0", "pytest-asyncio>=1.5.0", "pytest-cov>=7.1.0",]
+test = [
+    "pytest-xdist>=3.8.0", "pytest>=9.2.0", "pytest-asyncio>=1.5.0", "pytest-cov>=7.1.0",
+    "rdflib>=7.6.0,<8",]
 
 [project.scripts]
 objectstore-mcp = "scion_sdk.cli:serve"
