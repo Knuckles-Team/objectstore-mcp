@@ -14,3 +14,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T008 [US4] CONN-OBJECTSTORE-MCP-R007 Manage S3 bucket lifecycle, versioning and object tags.
 - [ ] T009 [US4] CONN-OBJECTSTORE-MCP-R008 Package the complete surface.
 - [ ] T010 [US1] CONN-OBJECTSTORE-MCP-R009 Adopt scion-sdk 0.10.0 import paths. Size: S, 1 PR, 30 minutes.
+- [x] T011 [US1] CONN-OBJECTSTORE-MCP-R010 Serve the scion-sdk 0.16 line: move the pin, relock, and bind the test.
