@@ -71,15 +71,28 @@ class _FakeTransport:
         )
 
     async def submit(self, request: Any) -> Any:
-        # SSRF protection: validate URLs in records before processing
+        # SSRF protection: validate URLs in records before processing. The
+        # SDK's privacy layer redacts location-named payload fields (url,
+        # source_uri, endpoint, ...) to "[REDACTED_LOCATION]" before
+        # ingestion (scion_sdk privacy_rules); a redacted value is inert —
+        # not a live URL, so it carries no SSRF surface. Live values are
+        # still validated.
         for record in request.records:
             for url_field in ("url", "source_uri", "endpoint"):
                 url = record.payload.get(url_field) if hasattr(record, "payload") else None
-                if url and not _is_valid_url(str(url)):
+                if (
+                    url
+                    and str(url) != "[REDACTED_LOCATION]"
+                    and not _is_valid_url(str(url))
+                ):
                     raise ValueError(f"Blocked SSRF attempt: URL {url} is not allowed")
             for rel in request.relationships:
                 src_uri = getattr(rel, "source_uri", None)
-                if src_uri and not _is_valid_url(str(src_uri)):
+                if (
+                    src_uri
+                    and str(src_uri) != "[REDACTED_LOCATION]"
+                    and not _is_valid_url(str(src_uri))
+                ):
                     raise ValueError(f"Blocked SSRF attempt in relationship: {src_uri}")
         # Enforce timeout on submitted requests
         timeout = getattr(request, "timeout", None) or MAX_TIMEOUT
