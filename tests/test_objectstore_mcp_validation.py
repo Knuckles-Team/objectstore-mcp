@@ -103,7 +103,7 @@ async def test_list_stores_and_named_store_routing(mcp, tmp_path, monkeypatch):
         json.dumps({"scratch": {"backend": "filesystem", "root": str(tmp_path / "s")}}),
     )
     stores = await call(mcp, "objectstore_list_stores")
-    assert set(stores) == {"local", "scratch"}
+    assert {s["name"] for s in stores["stores"]} == {"local", "scratch"}
     tree = tmp_path / "in"
     tree.mkdir()
     (tree / "f.txt").write_text("x")

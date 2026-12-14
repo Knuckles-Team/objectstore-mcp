@@ -12,6 +12,27 @@ from scion_sdk.ingest.live_declaration import source_meta
 
 SOURCES: tuple[Any, ...] = (
     source_meta(
+        tool="objectstore_list_stores",
+        source_id="objectstore-stores",
+        record_type="ObjectStore",
+        id_field="name",
+        edges=[
+            {
+                "relationship": "hasLinkKey",
+                "target_field": "endpoint",
+                "contract": "workload-inventory-link",
+                "role": "peer",
+            }
+        ],
+        preset={
+            "doc_type": "objectstore_store",
+        },
+        records_path="stores",
+        server="objectstore-mcp",
+        text_field="backend",
+        title_field="name",
+    ),
+    source_meta(
         tool="objectstore_list_objects",
         source_id="objectstore-objects",
         record_type="Object",

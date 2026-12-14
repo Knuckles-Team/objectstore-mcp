@@ -99,3 +99,28 @@ The business keeps its media in the object store: generated creative outputs, vi
 | FR-005 | `CONN-OBJECTSTORE-MCP-R005`, `CONN-OBJECTSTORE-MCP-R006` | plan.md Phase 1 | T-006, T-007 | bound |
 | FR-006 | `CONN-OBJECTSTORE-MCP-R007` | plan.md Phase 1 | T-008 | bound |
 | FR-007 | `CONN-OBJECTSTORE-MCP-R008` | plan.md Phase 1 | T-009 | bound |
+
+## Cross-connector use cases
+
+The object store record joins the host inventories other fleet connectors serve through the shared host key of the workload-inventory link. Each competency question joins it with the classes of at least two other fleet connectors.
+
+### CQ-1 Which object stores run on a host that a container platform also reports as a node or environment?
+
+- Join keys: host:{fqdn} from the store endpoint, lower-case, trailing dot removed (contract workload-inventory-link); the container-manager-mcp SwarmNode and K8sNode and the portainer-agent Environment carry the same key
+- OWL: ObjectStore hasLinkKey LinkKey; K8sNode hasLinkKey LinkKey; Environment hasLinkKey LinkKey; the symmetric derived property sameHost joins every record that shares the key node
+- SHACL: every store record carries at most one hasLinkKey whose key starts with host: and is lower-case
+- UQL: SELECT ?s ?n WHERE { ?s a :ObjectStore ; core:sameHost ?n . ?n a :K8sNode }
+
+### CQ-2 Which hosts serve an object store and are managed by a configuration or job system?
+
+- Join keys: host:{fqdn} from the store endpoint and from the ansible-tower-mcp inventory host name and the systems-manager node host name
+- OWL: ObjectStore hasLinkKey LinkKey; Host hasLinkKey LinkKey; HardwareNode hasLinkKey LinkKey; sameHost is derived over the shared key node
+- SHACL: two records with the same key node name the same lower-case fully qualified host
+- UQL: SELECT ?s ?h ?n WHERE { ?s a :ObjectStore ; core:sameHost ?h, ?n . ?h a :Host . ?n a :HardwareNode }
+
+### CQ-3 Which stores have an endpoint that no inventory of the fleet knows as a host?
+
+- Join keys: host:{fqdn} from the store endpoint, compared with the host keys of the container-manager-mcp nodes and the portainer-agent environments
+- OWL: ObjectStore hasLinkKey LinkKey; the absence of a sameHost partner is the finding
+- SHACL: a store whose endpoint is no network host, such as a local address, carries no hasLinkKey and is counted as a refusal in the sync report
+- UQL: SELECT ?s WHERE { ?s a :ObjectStore . FILTER NOT EXISTS { ?s core:sameHost ?o } }

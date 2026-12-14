@@ -179,13 +179,16 @@ def register_objectstore_tools(mcp: FastMCP) -> None:
         stores = load_stores()
         entitled = set(entitled_store_names(list(stores)))
         return {
-            name: {
-                "backend": cfg.backend,
-                "bucket": cfg.bucket,
-                "endpoint": cfg.endpoint,
-            }
-            for name, cfg in sorted(stores.items())
-            if name in entitled
+            "stores": [
+                {
+                    "name": name,
+                    "backend": cfg.backend,
+                    "bucket": cfg.bucket,
+                    "endpoint": cfg.endpoint,
+                }
+                for name, cfg in sorted(stores.items())
+                if name in entitled
+            ]
         }
 
     # --- composite object operations --------------------------------------
