@@ -1,0 +1,37 @@
+{
+  "topic": "objectstore-mcp — operations the data-platform vocabulary needs",
+  "voice": "af_heart",
+  "speed": 165,
+  "sentences": [
+    {
+      "beat": "hook",
+      "source": "README.md",
+      "text": "Storage, Azure Blob Storage, and a zero-infra local-filesystem backend."
+    },
+    {
+      "beat": "framing",
+      "source": "README.md",
+      "text": "objectstore-mcp serves its domain over MCP as an agent-connector-sdk connector."
+    },
+    {
+      "beat": "tools",
+      "source": "README.md",
+      "text": "One typed tool per operation; no tool takes an action argument."
+    },
+    {
+      "beat": "connect",
+      "source": "README.md",
+      "text": "Scion SDK core dependency (medulla[full])."
+    },
+    {
+      "beat": "start",
+      "source": "README.md",
+      "text": "No ambient provider credential chain is consulted."
+    },
+    {
+      "beat": "tools",
+      "source": "README.md",
+      "text": "See the table below."
+    }
+  ]
+}
