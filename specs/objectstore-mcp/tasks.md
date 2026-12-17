@@ -16,3 +16,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T010 [US1] CONN-OBJECTSTORE-MCP-R009 Adopt scion-sdk 0.10.0 import paths. Size: S, 1 PR, 30 minutes.
 - [x] T011 [US1] CONN-OBJECTSTORE-MCP-R010 Run on the scion-sdk the connector declares: bind the installed-version test.
 - [ ] T012 [US1] CONN-OBJECTSTORE-MCP-R011 Declare the store record a peer of the workload-inventory link.
+- [ ] T013 [US1] CONN-OBJECTSTORE-MCP-R012 Every hand-written tool states its effect: read, write or destructive.
