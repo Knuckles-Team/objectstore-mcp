@@ -180,8 +180,10 @@ async def test_upload_directory_batch_cap(mcp, tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _door_approves_destructive_calls(monkeypatch):
+def _door_approves_destructive_calls(monkeypatch, request):
     """The door's approval reference rides on every call; these tests exercise the tools' own refusals."""
+    if "unconfirmed" in request.node.name:
+        return
     from fastmcp import Client
 
     original = Client.call_tool
