@@ -177,3 +177,17 @@ async def test_upload_directory_batch_cap(mcp, tmp_path, monkeypatch):
         await call(
             mcp, "objectstore_upload_directory", bucket="data", local_dir=str(tree)
         )
+
+
+@pytest.fixture(autouse=True)
+def _door_approves_destructive_calls(monkeypatch):
+    """The door's approval reference rides on every call; these tests exercise the tools' own refusals."""
+    from fastmcp import Client
+
+    original = Client.call_tool
+
+    async def approved(self, name, arguments=None, **kwargs):
+        kwargs["meta"] = {"arbora/approval_ref": "test", **(kwargs.get("meta") or {})}
+        return await original(self, name, arguments, **kwargs)
+
+    monkeypatch.setattr(Client, "call_tool", approved)
