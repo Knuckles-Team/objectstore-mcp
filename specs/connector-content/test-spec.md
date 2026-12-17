@@ -5,6 +5,9 @@ Governing spec: [spec.md](spec.md).
 | Test ID | Requirement | Proving test | Expected observation |
 |---|---|---|---|
 | T-001 | `CONN-OBJECTSTORE-MCP-CONNECTOR-CONTENT-R001` | `tests/test_default_content_surfaces.py::test_default_content_surfaces`, `tests/test_ontology_one_schema.py` (planned) | `resources/list` includes `skill://` and `ontology://`; `prompts/list` includes each packaged prompt. |
+| T-002 | `CONN-OBJECTSTORE-MCP-CONNECTOR-CONTENT-R003` | `tests/test_agent_rows.py` | The prompt `objectstore-operator` has exactly one row and the row names only tools the prompt holds. |
+| T-003 | `CONN-OBJECTSTORE-MCP-CONNECTOR-CONTENT-R004` | `tests/test_agent_rows.py` | The prompt `objectstore-storage-administrator` has exactly one row and the row names only tools the prompt holds. |
+| T-004 | `CONN-OBJECTSTORE-MCP-CONNECTOR-CONTENT-R005` | `tests/test_agent_rows.py` | The prompt `objectstore_asset_librarian` has exactly one row and the row names only tools the prompt holds. |
 
 ## Negative and boundary cases
 

@@ -166,6 +166,9 @@ None. The constitution check passed.
 ## Production caller chain
 
 - `CONN-OBJECTSTORE-MCP-CONNECTOR-CONTENT-R001`: `objectstore-mcp` in `pyproject.toml` runs `scion_sdk.cli:serve`, which builds the server from the `scion_sdk.connector` entry point `objectstore_mcp:connector` (`objectstore_mcp/__init__.py:13`); the SDK `Connector` then lists the packaged skills, ontology and prompts.
+- `CONN-OBJECTSTORE-MCP-CONNECTOR-CONTENT-R003`: MCP `prompts/list` -> `objectstore_mcp/prompts/objectstore-operator.json` served by the SDK from the package.
+- `CONN-OBJECTSTORE-MCP-CONNECTOR-CONTENT-R004`: MCP `prompts/list` -> `objectstore_mcp/prompts/objectstore-storage-administrator.json` served by the SDK from the package.
+- `CONN-OBJECTSTORE-MCP-CONNECTOR-CONTENT-R005`: MCP `prompts/list` -> `objectstore_mcp/prompts/objectstore_asset_librarian.json` served by the SDK from the package.
 
 ## Cross-repo seams
 
