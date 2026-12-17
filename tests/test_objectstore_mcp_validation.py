@@ -266,3 +266,17 @@ def test_refusal_keeps_the_storage_cause(monkeypatch):
     reset_backend_cache()
     with pytest.raises(RuntimeError, match=r"AUTHENTICATION ERROR: STORAGE_\w+: \S+"):
         get_client()
+
+
+@pytest.fixture(autouse=True)
+def _door_approves_destructive_calls(monkeypatch):
+    """The door's approval reference rides on every call; these tests exercise the tools' own refusals."""
+    from fastmcp import Client
+
+    original = Client.call_tool
+
+    async def approved(self, name, arguments=None, **kwargs):
+        kwargs["meta"] = {"arbora/approval_ref": "test", **(kwargs.get("meta") or {})}
+        return await original(self, name, arguments, **kwargs)
+
+    monkeypatch.setattr(Client, "call_tool", approved)
