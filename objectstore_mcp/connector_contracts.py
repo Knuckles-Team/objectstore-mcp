@@ -1106,13 +1106,21 @@ ROLES = (
 #: What each hand-written tool does: read, write (adds or edits, recoverable) or destructive
 #: (overwrites, deletes, sends, runs code or changes access); served as the tool's annotations.
 EFFECTS = {
+    "objectstore_bucket_exists": "read",
+    "objectstore_bucket_info": "read",
+    "objectstore_capabilities": "read",
+    "objectstore_copy_object": "destructive",
+    "objectstore_create_bucket": "write",
     "objectstore_download_file": "destructive",
     "objectstore_download_prefix": "write",
+    "objectstore_head_object": "read",
     "objectstore_ingest_buckets": "write",
     "objectstore_ingest_objects": "write",
     "objectstore_put_bucket_lifecycle": "destructive",
     "objectstore_put_bucket_versioning": "destructive",
+    "objectstore_put_object": "destructive",
     "objectstore_put_object_tags": "destructive",
+    "objectstore_set_object_metadata": "destructive",
     "objectstore_upload_directory": "destructive",
     "objectstore_upload_file": "destructive",
 }

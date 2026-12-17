@@ -58,10 +58,13 @@
     },
     "guardrails": {
       "approval_required": [
+        "objectstore_copy_object",
         "objectstore_move_object",
         "objectstore_delete_object_tags",
         "objectstore_delete_object",
+        "objectstore_put_object",
         "objectstore_put_object_tags",
+        "objectstore_set_object_metadata",
         "objectstore_upload_file"
       ],
       "never": [

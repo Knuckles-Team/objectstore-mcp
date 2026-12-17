@@ -73,6 +73,7 @@
     },
     "guardrails": {
       "approval_required": [
+        "objectstore_copy_object",
         "objectstore_delete_object",
         "objectstore_delete_objects_by_prefix",
         "objectstore_delete_bucket",
@@ -82,7 +83,9 @@
         "objectstore_move_object",
         "objectstore_put_bucket_lifecycle",
         "objectstore_put_bucket_versioning",
+        "objectstore_put_object",
         "objectstore_put_object_tags",
+        "objectstore_set_object_metadata",
         "objectstore_upload_directory",
         "objectstore_upload_file"
       ],
