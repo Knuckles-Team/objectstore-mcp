@@ -23,6 +23,71 @@ Inspect the registry at runtime:
 {"tool": "objectstore_list_stores", "arguments": {}}
 ```
 
+### Store registry
+
+`OBJECTSTORE_STORES` is a JSON object mapping each store name to its settings:
+`backend`, and as the backend needs `bucket`, `endpoint`, `region`, `root`,
+`project`, `presign_endpoint`, `allowed_private_hosts` and `credentials`. A store
+whose JSON is invalid, or whose `OBJECTSTORE_DEFAULT_STORE` names an unknown store,
+stops the server at startup with an error. Each store names its secrets in a
+`credentials` map of secret references (`env://NAME` or `openbao://path#key`); a
+literal value is refused and no ambient provider credential chain is consulted.
+
+```json
+{
+  "media":   {"backend": "s3", "bucket": "media-prod", "region": "us-east-1",
+              "credentials": {"access_key_id": "env://MEDIA_KEY_ID", "secret_access_key": "env://MEDIA_SECRET"}},
+  "objects": {"backend": "s3", "endpoint": "https://objects.example.com",
+              "credentials": {"access_key_id": "env://OBJ_KEY_ID", "secret_access_key": "openbao://kv/objects#secret"}},
+  "share":   {"backend": "webdav", "endpoint": "https://files.example.com/dav/files/svc",
+              "credentials": {"username": "env://SHARE_USER", "password": "env://SHARE_PASS"}},
+  "scratch": {"backend": "filesystem", "root": "/srv/scratch-store"}
+}
+```
+
+A `local` filesystem store rooted at `OBJECTSTORE_FS_ROOT` always exists unless the
+registry defines a store of that name. A store whose endpoint is not in its
+`allowed_private_hosts` is refused with `STORAGE_EGRESS_REFUSED`.
+
+### Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OBJECTSTORE_STORES` | empty | The store registry above. |
+| `OBJECTSTORE_DEFAULT_STORE` | first configured store, else `local` | Store used when a call omits `store`. |
+| `OBJECTSTORE_FS_ROOT` | `~/.local/share/objectstore-mcp` | Root of the implicit `local` store. |
+| `OBJECTSTORE_MAX_GET_BYTES` | `10485760` (10 MiB) | Cap on `objectstore_get_object`. |
+| `OBJECTSTORE_MAX_PUT_BYTES` | `10485760` (10 MiB) | Cap on `objectstore_put_object`. |
+| `OBJECTSTORE_MAX_TRANSFER_BYTES` | `104857600` (100 MiB) | Cap per transfer (single file or batch total). |
+| `OBJECTSTORE_MAX_BATCH_KEYS` | `100` | Cap on key counts of batch deletes and directory transfers. |
+| `OBJECTSTORE_MAX_LIST_KEYS` | `1000` | Cap on one listing page. |
+
+A cap that is not an integer stops the server at startup.
+
+### Examples
+
+Preview, then run, a prefix-scoped delete on a named store (the first call changes
+nothing):
+
+```jsonc
+{"tool": "objectstore_delete_objects_by_prefix", "arguments": {"store": "media", "bucket": "media-prod", "prefix": "tmp/"}}
+{"tool": "objectstore_delete_objects_by_prefix", "arguments": {"store": "media", "bucket": "media-prod", "prefix": "tmp/", "dry_run": false}}
+```
+
+Expire scratch objects after seven days:
+
+```jsonc
+{"tool": "objectstore_put_bucket_lifecycle", "arguments": {"store": "media", "bucket": "media-prod", "rules": [{"id": "scratch-7d", "prefix": "scratch/", "expiration_days": 7}]}}
+```
+
+### Refusals
+
+A store failure names its code: `STORAGE_NOT_FOUND`, `STORAGE_EXISTS`,
+`STORAGE_BUCKET_NOT_EMPTY`, `STORAGE_UNSUPPORTED` (for example presigned URLs or
+lifecycle on the filesystem store), `STORAGE_EGRESS_REFUSED`,
+`STORAGE_DEPENDENCY_MISSING`, or `not entitled` (the caller lacks the
+`objectstore:<store>` or `objectstore:admin` role). Do not retry a refusal unchanged.
+
 ## Tool reference
 
 One typed tool per operation. The per-operation tools of the backend protocol
