@@ -76,29 +76,68 @@ def tool_payload(result):
         return text
 
 
-async def call_tool(server, tool, **arguments):
-    """Call one tool over the in-memory client and return its payload."""
-    return await _call(server, tool, arguments, None)
+#: The SDK test verifier of the running test (set by the autouse fixture below).
+_VERIFIER: list = []
 
 
-async def approved_call(server, tool, **arguments):
-    """Call one tool carrying the caller's approval reference.
+@pytest.fixture(autouse=True)
+def _approval(approval_verifier):
+    """Install the SDK test verifier; proofs for approved calls come from it."""
+    _VERIFIER[:] = [approval_verifier]
+    yield approval_verifier
+    _VERIFIER.clear()
 
-    The SDK refuses a destructive tool (``approval_required``) unless the
-    request carries the approval the caller obtained from the owner.
+
+def approval_meta(tool, arguments):
+    """The request metadata carrying a proof bound to exactly this call.
+
+    The proof binds the tool and the arguments other than the approval
+    envelope (``confirm`` and ``dry_run``); the SDK test verifier issues it.
     """
     from scion_sdk.mcp.call_context import APPROVAL_META_KEY
 
-    return await _call(server, tool, arguments, {APPROVAL_META_KEY: "approval:1"})
+    bound = {k: v for k, v in arguments.items() if k not in ("confirm", "dry_run")}
+    return {APPROVAL_META_KEY: _VERIFIER[0].issue(tool, bound)}
 
 
-async def _call(server, tool, arguments, meta):
+async def call_tool(server, tool, **arguments):
+    """Call one tool over the in-memory client and return its payload.
+
+    A tool the server holds for approval is called on a proof the SDK test
+    verifier issued for exactly this call; the tests of the refusal itself
+    call ``_call`` with no proof.
+    """
+    client = await _session(server)
+    gated = {
+        t.name
+        for t in await client.list_tools()
+        if getattr(t.annotations, "destructive_hint", False)
+    }
+    meta = approval_meta(tool, arguments) if tool in gated else None
+    return await _call(server, tool, arguments, meta)
+
+
+async def approved_call(server, tool, **arguments):
+    """Call one tool on a proof the SDK test verifier issued for this call.
+
+    The SDK refuses a destructive tool (``approval_required``) unless the
+    request carries a proof bound to the tool and its arguments.
+    """
+    return await _call(server, tool, arguments, approval_meta(tool, arguments))
+
+
+async def _session(server):
     from fastmcp import Client
 
     client = _SESSIONS.get(id(server))
     if client is None:
         client = await Client(server).__aenter__()
         _SESSIONS[id(server)] = client
+    return client
+
+
+async def _call(server, tool, arguments, meta):
+    client = await _session(server)
     return tool_payload(await client.call_tool(tool, arguments, meta=meta))
 
 

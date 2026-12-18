@@ -5,12 +5,12 @@ including the per-operation tools the SDK generates from the backend protocol.
 """
 
 import pytest
-from tests.conftest import ToolFailure, _call
+from tests.conftest import ToolFailure, _call, approval_meta
 from tests.conftest import approved_call as approved
 from tests.conftest import call_tool as call
 
-#: The caller's approval reference, withdrawn (the autouse fixture below supplies it otherwise).
-NO_APPROVAL = {"arbora/approval_ref": None}
+#: A call that carries no approval proof.
+NO_APPROVAL = None
 
 
 async def seed(mcp, keys=("tmp/a", "tmp/b", "keep/c")):
@@ -86,6 +86,31 @@ async def test_unconfirmed_destructive_calls_are_refused(mcp):
         assert "confirm" in outcome["reason"], tool
     page = await call(mcp, "objectstore_list_objects", bucket="data")
     assert len(page["objects"]) == 3
+
+
+@pytest.mark.spec("CONN-OBJECTSTORE-MCP-R006")
+async def test_an_approval_is_bound_to_its_call(mcp):
+    await seed(mcp)
+    meta = approval_meta(
+        "objectstore_delete_object", {"bucket": "data", "key": "tmp/a"}
+    )
+    with pytest.raises(ToolFailure, match="approval_unbound"):
+        await _call(
+            mcp,
+            "objectstore_delete_object",
+            {"bucket": "data", "key": "keep/c", "confirm": True},
+            meta,
+        )
+    page = await call(mcp, "objectstore_list_objects", bucket="data")
+    assert len(page["objects"]) == 3
+    await _call(
+        mcp,
+        "objectstore_delete_object",
+        {"bucket": "data", "key": "tmp/a", "confirm": True},
+        approval_meta("objectstore_delete_object", {"bucket": "data", "key": "tmp/a"}),
+    )
+    page = await call(mcp, "objectstore_list_objects", bucket="data")
+    assert len(page["objects"]) == 2
 
 
 @pytest.mark.spec("CONN-OBJECTSTORE-MCP-R006")
@@ -186,16 +211,3 @@ async def test_upload_directory_batch_cap(mcp, tmp_path, monkeypatch):
             mcp, "objectstore_upload_directory", bucket="data", local_dir=str(tree)
         )
 
-
-@pytest.fixture(autouse=True)
-def _door_approves_destructive_calls(monkeypatch):
-    """The door's approval reference rides on every call; these tests exercise the tools' own refusals."""
-    from fastmcp import Client
-
-    original = Client.call_tool
-
-    async def approved(self, name, arguments=None, **kwargs):
-        kwargs["meta"] = {"arbora/approval_ref": "test", **(kwargs.get("meta") or {})}
-        return await original(self, name, arguments, **kwargs)
-
-    monkeypatch.setattr(Client, "call_tool", approved)
