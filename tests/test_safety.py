@@ -5,9 +5,12 @@ including the per-operation tools the SDK generates from the backend protocol.
 """
 
 import pytest
-from tests.conftest import ToolFailure
+from tests.conftest import ToolFailure, _call
 from tests.conftest import approved_call as approved
 from tests.conftest import call_tool as call
+
+#: The caller's approval reference, withdrawn (the autouse fixture below supplies it otherwise).
+NO_APPROVAL = {"arbora/approval_ref": None}
 
 
 async def seed(mcp, keys=("tmp/a", "tmp/b", "keep/c")):
@@ -74,8 +77,13 @@ async def test_unconfirmed_destructive_calls_are_refused(mcp):
     for tool, arguments in refused:
         if tool != "objectstore_move_object":
             arguments = {"bucket": "data", **arguments}
+        # No approval from the caller: the SDK refuses before the tool runs.
         with pytest.raises(ToolFailure, match="approval_required"):
-            await call(mcp, tool, **arguments)
+            await _call(mcp, tool, arguments, NO_APPROVAL)
+        # Approved but not confirmed: the tool's own confirm guard still refuses.
+        outcome = await call(mcp, tool, **arguments)
+        assert outcome["cancelled"] is True, tool
+        assert "confirm" in outcome["reason"], tool
     page = await call(mcp, "objectstore_list_objects", bucket="data")
     assert len(page["objects"]) == 3
 

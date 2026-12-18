@@ -3,7 +3,7 @@
 import pytest
 
 from objectstore_mcp.guard import GuardedBackend
-from tests.conftest import call_tool
+from tests.conftest import approved_call, call_tool
 
 
 class _NoAccessTime:
@@ -21,7 +21,7 @@ class _NoAccessTime:
 @pytest.mark.spec("CONN-OBJECTSTORE-MCP-DATA-PLATFORM-OPERATIONS-R001")
 async def test_head_and_list_carry_last_accessed_or_unsupported(mcp):
     await call_tool(mcp, "objectstore_create_bucket", bucket="data")
-    await call_tool(
+    await approved_call(
         mcp, "objectstore_put_object", bucket="data", key="a.txt", data="hello"
     )
     head = await call_tool(mcp, "objectstore_head_object", bucket="data", key="a.txt")
