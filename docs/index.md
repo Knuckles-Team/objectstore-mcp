@@ -1,14 +1,23 @@
-# objectstore-mcp
+# Amazon S3
 
-The object-storage connector for the scion-sdk fleet: one MCP tool
-surface (one typed tool per operation) over S3 and S3-compatible stores
-(MinIO, Cloudflare R2), Google Cloud Storage, Azure Blob Storage, and a
-zero-infra local-filesystem backend.
+Connects to S3-compatible object storage so you can list buckets, upload and download files, copy objects, and set lifecycle rules.
 
-- [Installation](installation.md)
-- [Usage](usage.md)
-- [Architecture](architecture.md)
-- [Concept registry](concepts.md)
+**Ask your agent**
+
+- Which buckets exist and how many objects are in each?
+- Can you give me a download link for this file?
+- Which objects were uploaded in the last week?
+
+**Use it through Arbora.** Connect your assistant once with `arbora plugin install --harness <your harness>`,
+then ask in plain words, or look for its tools with `find(intent="Amazon S3 tools")`. [How to use Arbora](/use/).
+
+**Install it on its own**
+
+```
+pip install objectstore-mcp
+```
+
+**What needs your approval.** Anything that changes data asks first, for example `objectstore_copy_object`, `objectstore_create_bucket`, `objectstore_delete_bucket`, `objectstore_delete_bucket_lifecycle`.
 
 ## Why one connector
 

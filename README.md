@@ -1,4 +1,7 @@
 # ObjectStore MCP
+
+[![Pages](https://img.shields.io/badge/pages-objectstore--mcp-blue)](https://knuckles-team.github.io/objectstore-mcp/) [![Canopy](https://img.shields.io/badge/canopy-objectstore--mcp-green)](https://knuckles-team.github.io/architecture/#repo=objectstore-mcp) [![Org](https://img.shields.io/badge/org-knuckles--team-lightgrey)](https://knuckles-team.github.io/)
+
 ## Multi-Backend Object Storage | MCP
 
 ![PyPI - Version](https://img.shields.io/pypi/v/objectstore-mcp)
